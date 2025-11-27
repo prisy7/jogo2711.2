@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabuada Veloz: 5 a 9</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f0f1a;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #1a1a2e;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            border: 2px solid #16213e;
+        }
+        h1 { color: #ff2e63; font-size: 1.8rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+        h2 { font-size: 1.2rem; color: #a9a9a9; }
+        .timer-bar {
+            width: 100%;
+            height: 12px;
+            background-color: #333;
+            border-radius: 6px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            background-color: #ff2e63;
+            width: 100%;
+            transition: width 1s linear;
+        }
+        .question-box { font-size: 2.5rem; margin: 30px 0; font-weight: bold; color: #eaeaea; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        button {
+            padding: 20px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            font-weight: bold;
+        }
+        button:active { transform: scale(0.95); }
+        .btn-option { background-color: #0f3460; color: #fff; border: 2px solid #16213e; }
+        .btn-option:hover { background-color: #1a4a8a; border-color: #ff2e63; }
+        .btn-start { background-color: #ff2e63; color: #fff; width: 100%; font-size: 1.2rem; padding: 15px; margin-top: 10px;}
+        .btn-start:hover { background-color: #d41c4e; }
+        
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            display: none;
+        }
+        .correct { background-color: rgba(0, 255, 0, 0.2); border: 1px solid #00ff00; color: #00ff00; }
+        .incorrect { background-color: rgba(255, 0, 0, 0.2); border: 1px solid #ff0000; color: #ff0000; }
+        
+        .result-screen { display: none; }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        .stats-table th, .stats-table td { padding: 10px; border-bottom: 1px solid #333; text-align: left; }
+        .score-display { font-size: 3rem; color: #ff2e63; margin: 20px 0; font-weight: bold; }
+        
+        input {
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #16213e;
+            background: #0f3460;
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            width: 80%;
+            text-align: center;
+        }
+        input::placeholder { color: #888; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="start-screen">
+    <h1>⚡ Tabuada Veloz</h1>
+    <p>Apenas números do 5 ao 9!</p>
+    <p>Digite seu nome:</p>
+    <input type="text" id="player-name" placeholder="Ícaro ou Ian?">
+    <p>⏱️ 15 segundos por conta!</p>
+    <button class="btn-start" onclick="startGame()">INICIAR DESAFIO</button>
+</div>
+
+<div class="container" id="game-screen" style="display:none;">
+    <div style="display:flex; justify-content:space-between; font-size: 0.9rem; color: #888;">
+        <span id="q-counter">1/15</span>
+        <span id="timer-text">15s</span>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+    
+    <div class="question-box" id="question-text">Carregando...</div>
+    
+    <div class="options" id="options-container"></div>
+    
+    <div class="feedback" id="feedback-box"></div>
+    <button id="next-btn" class="btn-start" style="display:none; margin-top:15px;" onclick="nextQuestion()">Próxima &rarr;</button>
+</div>
+
+<div class="container result-screen" id="result-screen">
+    <h1>Fim de Jogo!</h1>
+    <h2>Resultado de <span id="final-name" style="color:#fff;"></span></h2>
+    <div class="score-display" id="final-score">0/15</div>
+    <p>Detalhes da partida:</p>
+    <table class="stats-table">
+        <thead>
+            <tr>
+                <th>Questão</th>
+                <th>Status</th>
+                <th>Tempo</th>
+            </tr>
+        </thead>
+        <tbody id="stats-body"></tbody>
+    </table>
+    <br>
+    <button class="btn-start" onclick="location.reload()">Jogar Novamente</button>
+</div>
+
+<script>
+    // 15 Perguntas de Multiplicação (5 a 9)
+    const questions = [
+        { q: "6 x 7", options: ["42", "36", "48", "49"], correct: 0, explanation: "6 x 7 = 42" },
+        { q: "8 x 8", options: ["64", "72", "56", "88"], correct: 0, explanation: "8 x 8 = 64 (O quadrado do 8!)" },
+        { q: "9 x 5", options: ["40", "55", "45", "50"], correct: 2, explanation: "9 x 5 = 45" },
+        { q: "7 x 8", options: ["54", "58", "56", "62"], correct: 2, explanation: "7 x 8 = 56 (Lembra da sequência? 5, 6, 7, 8 -> 56 = 7 x 8)" },
+        { q: "6 x 9", options: ["54", "56", "63", "48"], correct: 0, explanation: "6 x 9 = 54" },
+        { q: "5 x 7", options: ["30", "35", "32", "45"], correct: 1, explanation: "5 x 7 = 35" },
+        { q: "9 x 9", options: ["81", "99", "72", "18"], correct: 0, explanation: "9 x 9 = 81" },
+        { q: "8 x 6", options: ["46", "52", "48", "42"], correct: 2, explanation: "8 x 6 = 48" },
+        { q: "7 x 4... opa, 7 x 7?", options: ["47", "51", "49", "42"], correct: 2, explanation: "7 x 7 = 49" },
+        { q: "5 x 8", options: ["45", "35", "40", "42"], correct: 2, explanation: "5 x 8 = 40" },
+        { q: "9 x 7", options: ["63", "61", "54", "72"], correct: 0, explanation: "9 x 7 = 63" },
+        { q: "6 x 5", options: ["25", "35", "30", "36"], correct: 2, explanation: "6 x 5 = 30" },
+        { q: "8 x 9", options: ["78", "82", "72", "64"], correct: 2, explanation: "8 x 9 = 72" },
+        { q: "7 x 6", options: ["42", "48", "36", "44"], correct: 0, explanation: "7 x 6 = 42" },
+        { q: "5 x 5", options: ["20", "30", "25", "55"], correct: 2, explanation: "5 x 5 = 25" }
+    ];
+
+    let currentQIndex = 0;
+    let score = 0;
+    let timeLeft = 15; // Tempo reduzido para 15 segundos
+    let timerInterval;
+    let userStats = [];
+    let playerName = "";
+    let startTime = 0;
+
+    function startGame() {
+        playerName = document.getElementById("player-name").value || "Jogador";
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "block";
+        document.getElementById("final-name").innerText = playerName;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQIndex];
+        document.getElementById("q-counter").innerText = `${currentQIndex + 1}/15`;
+        document.getElementById("question-text").innerText = q.q;
+        
+        const optionsDiv = document.getElementById("options-container");
+        optionsDiv.innerHTML = "";
+        
+        // Embaralhar as opções visualmente (opcional, mas bom para não viciar a posição)
+        // Aqui mantivemos fixo pela simplicidade do código, mas o 'correct' index aponta para o array original
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "btn-option";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById("feedback-box").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        
+        timeLeft = 15; // Reset timer
+        document.getElementById("timer-text").innerText = "15s";
+        document.getElementById("timer-fill").style.width = "100%";
+        
+        startTime = Date.now();
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById("timer-text").innerText = timeLeft + "s";
+            document.getElementById("timer-fill").style.width = (timeLeft / 15 * 100) + "%";
+            
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timeOut();
+            }
+        }, 1000);
+    }
+
+    function checkAnswer(selectedIndex) {
+        clearInterval(timerInterval);
+        const q = questions[currentQIndex];
+        const feedback = document.getElementById("feedback-box");
+        const timeTaken = 15 - timeLeft;
+
+        const btns = document.querySelectorAll(".btn-option");
+        btns.forEach(b => b.disabled = true);
+
+        if(selectedIndex === q.correct) {
+            score++;
+            feedback.className = "feedback correct";
+            feedback.innerHTML = `<strong>Boa!</strong> ${q.explanation}`;
+            userStats.push({ question: q.q, status: "✅", time: timeTaken + "s" });
+        } else {
+            feedback.className = "feedback incorrect";
+            feedback.innerHTML = `<strong>Ah não!</strong> Era ${q.options[q.correct]}.<br>${q.explanation}`;
+            userStats.push({ question: q.q, status: "❌", time: timeTaken + "s" });
+        }
+        
+        feedback.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function timeOut() {
+        const q = questions[currentQIndex];
+        const feedback = document.getElementById("feedback-box");
+        const btns = document.querySelectorAll(".btn-option");
+        btns.forEach(b => b.disabled = true);
+        
+        feedback.className = "feedback incorrect";
+        feedback.innerHTML = `<strong>Tempo Esgotado!</strong> Era ${q.options[q.correct]}.`;
+        userStats.push({ question: q.q, status: "⌛", time: "15s" });
+        
+        feedback.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQIndex++;
+        if(currentQIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById("game-screen").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-score").innerText = `${score} / 15`;
+        
+        const tbody = document.getElementById("stats-body");
+        tbody.innerHTML = "";
+        userStats.forEach((stat) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${stat.question}</td><td>${stat.status}</td><td>${stat.time}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html>
